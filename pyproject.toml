@@ -1,0 +1,42 @@
+[project]
+name = "tsfm-laptop"
+version = "0.1.0"
+description = "A small time series foundation model, pretrained on synthetic data on a laptop GPU, evaluated on KNMI weather against big TSFMs and LightGBM"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "torch==2.5.1",
+    "numpy>=1.26,<2.3",
+    "pandas>=2.2",
+    "pyarrow>=16",
+    "pyyaml",
+    "tensorboard",
+    "nvidia-ml-py",   # GPU temperature / clocks logging
+    "requests",
+    "tqdm",
+    "matplotlib",
+    "scipy",
+    "setuptools",     # needed by triton (torch.compile)
+]
+
+[project.optional-dependencies]
+lgbm = ["lightgbm>=4.3"]
+# Big-TSFM runners (Chronos-2, TimesFM-3, Timestral, t0) have their own projects in baselines/tsfm_runners/.
+
+[dependency-groups]
+dev = ["pytest>=8.3"]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+name = "pytorch-cu121"
+url = "https://download.pytorch.org/whl/cu121"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu121" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+markers = ["gpu: needs a CUDA GPU", "network: needs internet"]

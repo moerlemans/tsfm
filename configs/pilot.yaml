@@ -1,0 +1,42 @@
+# Pilot model (~0.7M params) for debugging and quick test runs (1-2 h each).
+name: pilot
+seed: 0
+device: cuda
+
+model:
+  patch: 32            # P
+  d_model: 96
+  n_blocks: 4
+  head_dim: 32         # d=96 -> 3 heads (main uses 64)
+  mlp_ratio: 4         # SwiGLU hidden = mlp_ratio * d * 2/3
+  variate_every: 2     # pilot: every 2nd block (with 4 blocks, every 4th gives one hop right before the head)
+  horizon_patches: 4   # K: each token predicts the next K patches (128 steps)
+  quantiles: [0.01, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50,
+              0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95, 0.99]
+  norm_eps: 1.0e-3
+
+prior:
+  phase: 1             # 1: univariate, 2: + covariates/roles, 3: + multi-target groups
+  n_variates: [1, 16]  # C range (phase 1 forces C=1)
+  length: [256, 1024]  # L range (context + horizon), multiple of patch
+  tokens_per_batch: 16384
+  missing_point: 0.02  # probability of a point NaN
+  missing_block: 0.3   # probability a series has one contiguous NaN block
+  noise_covariate_frac: 0.2
+  gp_pool: null        # pre-generated GP shards (priors/gp_pool.py), relative to $TSFM_DATA; null = skip GPs
+
+train:
+  steps: 5000
+  lr: 1.0e-3
+  warmup: 1000
+  min_lr_frac: 0.1
+  weight_decay: 0.1
+  betas: [0.9, 0.95]
+  grad_clip: 1.0
+  accum: 1
+  amp: false           # measured: fp16 matmuls are 4-5x SLOWER than fp32 on the T1000 (no tensor cores); fp32 it is
+  compile: false
+  num_workers: 4
+  log_every: 50
+  ckpt_minutes: 30
+  snapshot_hours: 6     # kept step_N.pt copies (rollback, checkpoint choice on 2022-23)

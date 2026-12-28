@@ -1,0 +1,25 @@
+# Main model (~5M params), trained once; the only model reported in the post.
+_base: pilot.yaml
+name: main
+
+model:
+  d_model: 192
+  n_blocks: 8
+  head_dim: 64
+  variate_every: 4     # variate attention every 4th block (pilot uses 2)
+
+prior:
+  phase: 3
+  length: [256, 2048]
+  tokens_per_batch: 8192    # measured (train/bench.py): C=1 at 16k needs 3.8 GB in fp32 (spills on 4 GB); 8k = 1.9 GB
+  gp_pool: gp_pool        # relative to $TSFM_DATA; pilots run without GPs
+  n_variates: [1, 32]     # KNMI T4 has up to 26 variates (the pilot's 16 would be out of distribution)
+  p_univariate: 0.25      # the generator default gave only 4.6% of tokens with C=1, while T1 is the headline task
+  p_weather: 0.3          # share of weather_like among univariate series (was 0.15)
+
+train:
+  steps: 88000         # from the benchmark: 0.9 * 24.8k tok/s sustained (25 min, exact main config, fp32) * 36 h / 32k tokens per step = 88.2k; ~2.9B tokens
+  num_workers: 5
+  lr: 5.0e-4
+  warmup: 2000
+  accum: 4             # 4 x 8k = 32k tokens per optimizer step

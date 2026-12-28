@@ -1,0 +1,27 @@
+# Separate env for the t0 baseline: CPU-only torch, so it can never touch the GPU.
+# cd baselines/tsfm_runners/t0 && UV_PROJECT_ENVIRONMENT=$HOME/.venvs/tsfm-t0 uv sync
+[project]
+name = "runner-t0"
+version = "0.1.0"
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "torch",
+    "numpy",
+    "pandas",
+    "pyarrow",
+    "pyyaml",
+    "scipy",
+    "tfc-t0[torch]",
+]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cpu" }
+
